@@ -4,15 +4,19 @@ MIGRATIONS_DIR := db/migrations/version1
 SEEDS_DIR      := db/seeds
 ENV_FILE       := .env
 
+OPENAPI_SPEC   := openapi/openapi.yaml
+OPENAPI_CFG    := oapi-codegen.yaml
+OPENAPI_OUT    := internal/api/gen.go
+
 -include $(ENV_FILE)
 export
 
-DATABASE_URL := postgres://$(DATABASE_USERNAME):$(DATABASE_PASSWORD)@$(DATABASE_HOST):$(DATABASE_PORT)/$(DATABASE_NAME)?sslmode=$(DATABASE_SSL_MODE)
+DATABASE_URL := $(DB_URL)
 
-IMAGE_NAME := swanhtetaungphyo1/amyanrout
+IMAGE_NAME :=
 PLATFORMS  := linux/amd64,linux/arm64
 
-.PHONY: build gen-api \
+.PHONY: build run gen-api gen-sqlc generate \
         docker-local-db docker-local docker-build docker-multibuild gitlab-docker \
         migrate-create migrate-up migrate-down migrate-force migrate-version migrate-fresh migrate-drop \
         create-query seed
@@ -20,11 +24,21 @@ PLATFORMS  := linux/amd64,linux/arm64
 # ─── App ──────────────────────────────────────────────────────────────────────
 
 build:
-	@cd app && go build -o bin/app cmd/main.go
+	@go build -o bin/app cmd/main.go
+
+run: build
+	@./bin/app -env $(ENV_FILE)
 
 gen-api:
-	@cd app && oapi-codegen --config cfg.yaml internal/docs/openapi.yaml
-	@echo "Generated api/gen.go from openapi.yaml"
+	@mkdir -p $(dir $(OPENAPI_OUT))
+	@oapi-codegen --config $(OPENAPI_CFG) $(OPENAPI_SPEC)
+	@echo "Generated $(OPENAPI_OUT) from $(OPENAPI_SPEC)"
+
+gen-sqlc:
+	@sqlc generate
+	@echo "Generated DB layer from sqlc.yaml"
+
+generate: gen-api gen-sqlc
 
 # ─── Docker ───────────────────────────────────────────────────────────────────
 

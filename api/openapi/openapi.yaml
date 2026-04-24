@@ -1,0 +1,49 @@
+openapi: "3.0.3"
+
+info:
+  title: Devlog API
+  version: "1.0.0"
+
+servers:
+  - url: http://localhost:{port}/api/v1
+    description: Local development
+    variables:
+      port:
+        default: "8080"
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Health check
+      tags:
+        - System
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Service is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - version
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+          example: healthy
+        version:
+          type: string
+          example: "1.0.0"

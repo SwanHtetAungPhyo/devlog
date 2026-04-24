@@ -1,23 +1,22 @@
 services:
   postgres:
-    image: postgres:18
+    image: postgres:17
     container_name: local_database
     env_file:
-      - ".env"
+      - "api/.env"
     ports:
       - "5432:5432"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 30s
       start_interval: 5s
       timeout: 10s
       retries: 5
     volumes:
-      - postgres_local_volume
+      - postgres_local_volume:/var/lib/postgresql/data
     networks:
       - application-network
-    network_mode: bridge
 
 networks:
   application-network:
