@@ -23,7 +23,8 @@ COPY --from=builder /build/server app/server
 
 WORKDIR /app
 
-EXPOSE ${PORT}
+ARG APP_PORT=8080
+EXPOSE ${APP_PORT}
 
 USER nonroot:nonroot
 CMD ["./app/server"]

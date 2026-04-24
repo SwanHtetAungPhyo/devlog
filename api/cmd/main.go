@@ -42,9 +42,8 @@ func main() {
 	defer pool.Close()
 
 	store := repository.NewStore(pool)
-	_ = store
 
-	h := &handler.HealthHandler{}
+	h := handler.NewHandler(store)
 
 	srv := server.NewServer(cfg, h)
 	srv.Start()

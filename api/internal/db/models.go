@@ -5,11 +5,89 @@
 package db
 
 import (
+	"database/sql/driver"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type WorkEntryType string
+
+const (
+	WorkEntryTypeFeature  WorkEntryType = "feature"
+	WorkEntryTypeBug      WorkEntryType = "bug"
+	WorkEntryTypeReview   WorkEntryType = "review"
+	WorkEntryTypeRefactor WorkEntryType = "refactor"
+	WorkEntryTypeChore    WorkEntryType = "chore"
+)
+
+func (e *WorkEntryType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = WorkEntryType(s)
+	case string:
+		*e = WorkEntryType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for WorkEntryType: %T", src)
+	}
+	return nil
+}
+
+type NullWorkEntryType struct {
+	WorkEntryType WorkEntryType `json:"work_entry_type"`
+	Valid         bool          `json:"valid"` // Valid is true if WorkEntryType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullWorkEntryType) Scan(value interface{}) error {
+	if value == nil {
+		ns.WorkEntryType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.WorkEntryType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullWorkEntryType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.WorkEntryType), nil
+}
+
+type Commit struct {
+	ID          uuid.UUID `db:"id" json:"id"`
+	RepoID      uuid.UUID `db:"repo_id" json:"repo_id"`
+	Sha         string    `db:"sha" json:"sha"`
+	Message     string    `db:"message" json:"message"`
+	AuthorName  string    `db:"author_name" json:"author_name"`
+	CommittedAt time.Time `db:"committed_at" json:"committed_at"`
+	Url         string    `db:"url" json:"url"`
+}
+
+type PullRequest struct {
+	ID             uuid.UUID          `db:"id" json:"id"`
+	RepoID         uuid.UUID          `db:"repo_id" json:"repo_id"`
+	GithubPrNumber int32              `db:"github_pr_number" json:"github_pr_number"`
+	Title          string             `db:"title" json:"title"`
+	State          string             `db:"state" json:"state"`
+	OpenedAt       time.Time          `db:"opened_at" json:"opened_at"`
+	MergedAt       pgtype.Timestamptz `db:"merged_at" json:"merged_at"`
+	Url            string             `db:"url" json:"url"`
+}
+
+type Repository struct {
+	ID        uuid.UUID          `db:"id" json:"id"`
+	UserID    uuid.UUID          `db:"user_id" json:"user_id"`
+	GithubID  int64              `db:"github_id" json:"github_id"`
+	FullName  string             `db:"full_name" json:"full_name"`
+	Url       string             `db:"url" json:"url"`
+	SyncedAt  pgtype.Timestamptz `db:"synced_at" json:"synced_at"`
+	CreatedAt time.Time          `db:"created_at" json:"created_at"`
+}
 
 type User struct {
 	ID        uuid.UUID `db:"id" json:"id"`
@@ -27,4 +105,18 @@ type UserAccount struct {
 	OauthRefreshToken  *string            `db:"oauth_refresh_token" json:"oauth_refresh_token"`
 	TokenExpiresAt     pgtype.Timestamptz `db:"token_expires_at" json:"token_expires_at"`
 	CreatedAt          time.Time          `db:"created_at" json:"created_at"`
+}
+
+type WorkEntry struct {
+	ID              uuid.UUID     `db:"id" json:"id"`
+	UserID          uuid.UUID     `db:"user_id" json:"user_id"`
+	Title           string        `db:"title" json:"title"`
+	Description     *string       `db:"description" json:"description"`
+	Type            WorkEntryType `db:"type" json:"type"`
+	MinutesSpent    int32         `db:"minutes_spent" json:"minutes_spent"`
+	Date            time.Time     `db:"date" json:"date"`
+	LinkedPrID      pgtype.UUID   `db:"linked_pr_id" json:"linked_pr_id"`
+	LinkedCommitSha *string       `db:"linked_commit_sha" json:"linked_commit_sha"`
+	CreatedAt       time.Time     `db:"created_at" json:"created_at"`
+	UpdatedAt       time.Time     `db:"updated_at" json:"updated_at"`
 }

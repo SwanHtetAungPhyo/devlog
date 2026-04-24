@@ -13,11 +13,16 @@ export
 
 DATABASE_URL := $(DB_URL)
 
-IMAGE_NAME :=
+IMAGE_NAME := swanhtetaungphyo1/devlog
 PLATFORMS  := linux/amd64,linux/arm64
 
+# auto-detect container engine: podman if available, else docker
+CONTAINER_ENGINE := $(shell command -v podman >/dev/null 2>&1 && echo podman || echo docker)
+COMPOSE_ENGINE   := $(shell command -v podman-compose >/dev/null 2>&1 && echo podman-compose || echo docker-compose)
+
 .PHONY: build run gen-api gen-sqlc generate \
-        docker-local-db docker-local docker-build docker-multibuild gitlab-docker \
+        compose-up compose-down compose-logs \
+        docker-build docker-push docker-multibuild gitlab-docker \
         migrate-create migrate-up migrate-down migrate-force migrate-version migrate-fresh migrate-drop \
         create-query seed
 
@@ -40,34 +45,41 @@ gen-sqlc:
 
 generate: gen-api gen-sqlc
 
-# ─── Docker ───────────────────────────────────────────────────────────────────
+# ─── Docker / Compose ─────────────────────────────────────────────────────────
 
-docker-local-db:
-	@docker-compose -f docker/docker-compose-database.yaml up -d
+compose-up:
+	@$(COMPOSE_ENGINE) -f ../docker-compose.yaml up -d
 
-docker-local:
-	@docker-compose -f docker/docker-compose-local.yaml up -d
+compose-down:
+	@$(COMPOSE_ENGINE) -f ../docker-compose.yaml down
+
+compose-logs:
+	@$(COMPOSE_ENGINE) -f ../docker-compose.yaml logs -f
 
 docker-build:
-	cd app && \
-	podman build -t $(IMAGE_NAME):latest . && \
-	podman push $(IMAGE_NAME):latest
+	@$(CONTAINER_ENGINE) build \
+		--build-arg APP_PORT=$(APP_PORT) \
+		-t $(IMAGE_NAME):latest .
+	@echo "Built $(IMAGE_NAME):latest using $(CONTAINER_ENGINE)"
+
+docker-push:
+	@$(CONTAINER_ENGINE) push $(IMAGE_NAME):latest
 
 docker-multibuild:
-	cd app && \
-	podman manifest create $(IMAGE_NAME):latest --amend 2>/dev/null || true && \
-	podman build --platform linux/amd64 -t $(IMAGE_NAME):latest-amd64 . && \
-	podman build --platform linux/arm64 -t $(IMAGE_NAME):latest-arm64 . && \
-	podman manifest create $(IMAGE_NAME):latest \
+	@$(CONTAINER_ENGINE) manifest create $(IMAGE_NAME):latest --amend 2>/dev/null || true && \
+	$(CONTAINER_ENGINE) build --platform linux/amd64 -t $(IMAGE_NAME):latest-amd64 . && \
+	$(CONTAINER_ENGINE) build --platform linux/arm64 -t $(IMAGE_NAME):latest-arm64 . && \
+	$(CONTAINER_ENGINE) manifest create $(IMAGE_NAME):latest \
 		$(IMAGE_NAME):latest-amd64 \
 		$(IMAGE_NAME):latest-arm64 && \
-	podman manifest push $(IMAGE_NAME):latest docker://$(IMAGE_NAME):latest
+	$(CONTAINER_ENGINE) manifest push $(IMAGE_NAME):latest docker://$(IMAGE_NAME):latest
 
 gitlab-docker:
-	cd app && \
-	docker build -t $$CI_REGISTRY_IMAGE:$$CI_COMMIT_SHORT_SHA -t $$CI_REGISTRY_IMAGE:latest . && \
-	docker push $$CI_REGISTRY_IMAGE:$$CI_COMMIT_SHORT_SHA && \
-	docker push $$CI_REGISTRY_IMAGE:latest
+	$(CONTAINER_ENGINE) build \
+		-t $$CI_REGISTRY_IMAGE:$$CI_COMMIT_SHORT_SHA \
+		-t $$CI_REGISTRY_IMAGE:latest . && \
+	$(CONTAINER_ENGINE) push $$CI_REGISTRY_IMAGE:$$CI_COMMIT_SHORT_SHA && \
+	$(CONTAINER_ENGINE) push $$CI_REGISTRY_IMAGE:latest
 
 # ─── Database ─────────────────────────────────────────────────────────────────
 
