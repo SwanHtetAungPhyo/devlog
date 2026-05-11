@@ -1,0 +1,29 @@
+version: "2"
+sql:
+#  - engine: "postgresql"
+#    schema: "internal/db/migrations"
+#    queries: "internal/projects/queries.sql"
+#    gen:
+#      go:
+#        out: "internal/projects/store"
+#        package: "store"
+#        emit_interface: true
+#        emit_pointers_for_null_types: true
+#  - engine: "postgresql"
+#    schema: "internal/db/migrations"
+#    queries: "internal/api/e2e/seeder/queries.sql"
+#    gen:
+#      go:
+#        out: "internal/api/e2e/seeder/store"
+#        package: "store"
+#        emit_interface: true
+#        emit_pointers_for_null_types: true
+  - engine: "postgresql"
+    schema: "internal/db/migrations"
+    queries: "internal/auth/queries.sql"
+    gen:
+      go:
+        out: "internal/auth/store"
+        package: "store"
+        emit_interface: true
+        emit_pointers_for_null_types: true

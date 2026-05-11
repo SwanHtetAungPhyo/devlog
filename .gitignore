@@ -1,0 +1,31 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go
+bin/
+/backend/tmp/
+
+# Node / Next.js (front/ has its own .gitignore, these cover root-level accidents)
+node_modules/
+
+# Docker volumes / local data (never commit actual data)
+postgres-data/
+
+# Generated code — regenerate with `make generate`
+backend/internal/api/gen/
+
+# Test artifacts
+coverage/
+*.test.out
